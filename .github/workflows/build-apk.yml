@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip project
-        run: unzip -o earncash-pro-ads-only-v4.zip
+        run: unzip -o earncash-pro-ads-only-v5.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -51,9 +51,10 @@ jobs:
             p = pathlib.Path('android/app/build.gradle.kts')
             if p.exists():
                 s = p.read_text()
+                s = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 24')              
                 if 'checkReleaseBuilds' not in s:
                     s += "\n\ntasks.configureEach { if (name.contains(\"lint\", ignoreCase = true)) { enabled = false } }\n"
-                    p.write_text(s)
+                p.write_text(s)
             PY
             cat android/app/build.gradle.kts
       - run: flutter build apk --release
