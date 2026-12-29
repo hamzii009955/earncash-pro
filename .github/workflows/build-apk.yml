@@ -42,6 +42,7 @@ jobs:
                 p.write_text(s)
             PY
             cat android/app/src/main/AndroidManifest.xml
+            grep -n applicationId android/app/build.gradle.kts || true
       - run: flutter pub get
       - name: Disable release lint check
         run: |
@@ -51,9 +52,10 @@ jobs:
             if p.exists():
                 s = p.read_text()
                 if 'checkReleaseBuilds' not in s:
-                    s += "\n\ntasks.configureEach { if (name.contains('lint', ignoreCase = true)) { enabled = false } }\n"
+                    s += "\n\ntasks.configureEach { if (name.contains(\"lint\", ignoreCase = true)) { enabled = false } }\n"
                     p.write_text(s)
             PY
+            cat android/app/build.gradle.kts
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
