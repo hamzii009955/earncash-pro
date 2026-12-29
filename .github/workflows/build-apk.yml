@@ -1,0 +1,40 @@
+name: Build EarnCash Pro APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -o earncash-pro-ads-only-v2.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create Android platform files
+        run: |
+          cp -r lib /tmp/lib-backup
+          cp pubspec.yaml /tmp/pubspec-backup.yaml
+          cp analysis_options.yaml /tmp/analysis-backup.yaml || true
+          flutter create --platforms=android --project-name earncash_pro --org com.earncashpro .
+          rm -rf lib
+          mv /tmp/lib-backup lib
+          cp /tmp/pubspec-backup.yaml pubspec.yaml
+          cp /tmp/analysis-backup.yaml analysis_options.yaml || true
+          sed -i 's/android:label="earncash_pro"/android:label="EarnCash Pro"/' android/app/src/main/AndroidManifest.xml
+          if ! grep -q "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          fi
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EarnCashPro-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
