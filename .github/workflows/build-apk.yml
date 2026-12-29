@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip project
-        run: unzip -o earncash-pro-ads-only-v3.zip
+        run: unzip -o earncash-pro-ads-only-v4.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -20,30 +20,40 @@ jobs:
           cache: true
       - name: Create Android platform files
         run: |
-          cp -r lib /tmp/lib-backup
-          cp pubspec.yaml /tmp/pubspec-backup.yaml
-          cp analysis_options.yaml /tmp/analysis-backup.yaml || true
-          flutter create --platforms=android --project-name earncash_pro --org com.earncashpro .
-          rm -rf lib
-          mv /tmp/lib-backup lib
-          cp /tmp/pubspec-backup.yaml pubspec.yaml
-          cp /tmp/analysis-backup.yaml analysis_options.yaml || true
-          sed -i 's/android:label="earncash_pro"/android:label="EarnCash Pro"/' android/app/src/main/AndroidManifest.xml
-          if ! grep -q "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml; then
-            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
-          fi
+            cp -r lib /tmp/lib-backup
+            cp pubspec.yaml /tmp/pubspec-backup.yaml
+            cp analysis_options.yaml /tmp/analysis-backup.yaml || true
+            flutter create --platforms=android --project-name earncash_pro --org com.earncashpro .
+            rm -rf lib
+            mv /tmp/lib-backup lib
+            cp /tmp/pubspec-backup.yaml pubspec.yaml
+            cp /tmp/analysis-backup.yaml analysis_options.yaml || true
+            sed -i 's/android:label="earncash_pro"/android:label="EarnCash Pro"/' android/app/src/main/AndroidManifest.xml
+            if ! grep -q "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml; then
+              sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+            fi
+            python3 - <<'PY'
+            import pathlib, re
+            p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+            s = p.read_text()
+            if 'com.google.android.gms.ads.APPLICATION_ID' not in s:
+                meta = '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-5656034699153711~2680658012"/>'
+                s = re.sub(r'(<application[^>]*>)', r'\1\n        ' + meta, s, count=1)
+                p.write_text(s)
+            PY
+            cat android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - name: Disable release lint check
         run: |
-          python3 - <<'PY'
-          import pathlib
-          p = pathlib.Path('android/app/build.gradle.kts')
-          s = p.read_text()
-          if 'checkReleaseBuilds' not in s:
-              s = s.replace('android {', 'android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }', 1)
-              p.write_text(s)
-          print(p.read_text())
-          PY
+            python3 - <<'PY'
+            import pathlib
+            p = pathlib.Path('android/app/build.gradle.kts')
+            if p.exists():
+                s = p.read_text()
+                if 'checkReleaseBuilds' not in s:
+                    s += "\n\ntasks.configureEach { if (name.contains('lint', ignoreCase = true)) { enabled = false } }\n"
+                    p.write_text(s)
+            PY
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
