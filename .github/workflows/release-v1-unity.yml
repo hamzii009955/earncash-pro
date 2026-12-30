@@ -1,0 +1,28 @@
+name: Release v1.0-unity
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1-unity.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: EarnCashPro-APK
+          run-id: 52703296894
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          find apk -type f
+          APK=$(find apk -name '*.apk' | head -n 1)
+          test -n "$APK"
+          cp "$APK" EarnCashPro.apk
+          ls -lh EarnCashPro.apk
+          gh release create v1.0-unity EarnCashPro.apk --repo ${{ github.repository }} --title v1.0-unity --notes 'EarnCash Pro APK with Unity Ads' || gh release upload v1.0-unity EarnCashPro.apk --repo ${{ github.repository }} --clobber
