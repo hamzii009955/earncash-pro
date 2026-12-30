@@ -1,0 +1,33 @@
+name: Publish Release v1.1-icon
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-v1-1-icon.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: EarnCashPro-APK
+          path: apk
+          run-id: 52714870657
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          ls -la apk
+          cp apk/app-release.apk EarnCashPro.apk
+          ls -lh EarnCashPro.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.1-icon
+          name: EarnCash Pro v1.1-icon
+          body: EarnCash Pro APK with launcher icon
+          files: EarnCashPro.apk
