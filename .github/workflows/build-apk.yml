@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip project
-        run: unzip -o earncash-pro-ads-only-v5.zip
+        run: unzip -o earncash-pro-ads-only-v6.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
